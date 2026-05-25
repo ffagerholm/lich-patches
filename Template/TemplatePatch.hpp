@@ -3,6 +3,7 @@
 
 /**
 AUTHOR:
+    (c) 2013 OWL team 
     (c) 2025 Fredrik Fagerholm
     Derived from TemplatePatch.hpp by the OWL team, licensed under GPL v3.
     https://github.com/pingdynasty/OwlPatches/blob/master/TemplatePatch.hpp
