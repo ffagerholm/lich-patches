@@ -41,6 +41,8 @@ DESCRIPTION:
 #include "VoltsPerOctave.h"
 #include "custom_dsp.h"
 
+#define WAVETABLE_SIZE 1024
+
 
 int getFreqIndex(float freq, int fftsize, int samplerate)
 {
@@ -60,6 +62,7 @@ private:
     ComplexFloatArray freqdomain;
     FloatArray currTable;
     FloatArray nextTable;
+
     int nyqvistIndex;
     VoltsPerOctave hz;
     float fade;
@@ -71,7 +74,7 @@ public:
     {
         sr = getSampleRate();
         blocksize = getBlockSize();
-        fftsize = 1024;
+        fftsize = WAVETABLE_SIZE;
         phase = 0;
         // Wavetables
         currTable = FloatArray::create(fftsize);
@@ -101,6 +104,28 @@ public:
         ComplexFloatArray::destroy(freqdomain);
     }
 
+    void generateTable()
+    {
+        int maxharmonic = DSY_MIN(sr / (2 * fundamental) - 1, nyqvistIndex);
+
+        nextTable.clear();
+        freqdomain.clear();
+        for (int k = 1; k < maxharmonic; k++) {
+            float freq = k * fundamental;
+            float magnitude = fftsize / (2.f * pow(k, shape));
+            int ix = getFreqIndex(freq, fftsize, sr);
+            // Check if the harmonic is even
+            if (k % 2 == 0)
+                magnitude *= evens;
+            freqdomain[ix].setMagnitude(magnitude);
+            freqdomain[fftsize - ix].setMagnitude(magnitude);
+        }
+        fft.ifft(freqdomain, nextTable);
+        previousIx = ix;
+        fade = 0.0f;
+        isFading = true;
+    }
+
     void processAudio(AudioBuffer &buffer)
     {
         float tune = getParameterValue(PARAMETER_A)*2.0 - 1.0;
@@ -115,26 +140,8 @@ public:
         float fundamental = hz.getFrequency(left[0]);
         int ix = getFreqIndex(fundamental, fftsize, sr);
 
-        if(ix != previousIx)
-        {
-            int maxharmonic = DSY_MIN(sr / (2 * fundamental) - 1, nyqvistIndex);
-            nextTable.clear();
-            freqdomain.clear();
-            for (int k = 1; k < maxharmonic; k++) {
-                float freq = k * fundamental;
-                float magnitude = fftsize / (2.f * pow(k, shape));
-                int ix = getFreqIndex(freq, fftsize, sr);
-                // Check if the harmonic is even
-                if (k % 2 == 0)
-                    magnitude *= evens;
-                freqdomain[ix].setMagnitude(magnitude);
-                freqdomain[fftsize - ix].setMagnitude(magnitude);
-            }
-            fft.ifft(freqdomain, nextTable);
-            previousIx = ix;
-            fade = 0.0f;
-            isFading = true;
-        }
+        // TODO: Trigger wavetable generation on button press.
+        // TODO: Scan wavetable according to the current pitch.
 
         for(int n = 0; n < blocksize; n++)
         {
