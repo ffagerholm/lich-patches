@@ -38,16 +38,15 @@ DESCRIPTION:
 #include "Patch.h"
 #include "wavetable.h"
 
-#define WAVETABLE_SIZE 1024
 
 class XYWavetablePatch : public Patch
 {
 private:
     int acc = 0;
-    float waves[3][3][WAVETABLE_SIZE];
     float MSQRT12;
     float fs;
 
+    // TODO: Change to VoltsPerOctave based frequency calculation
     int32_t calculateIncrement(float exp, float lin)
     {
         float freq = 440 * powf(2, exp) + lin * 200;
@@ -65,22 +64,13 @@ public:
         registerParameter(PARAMETER_B, "X");
         registerParameter(PARAMETER_C, "Y");
         registerParameter(PARAMETER_D, "Gain");
-        for (int y = 0; y < 3; ++y)
-            for (int i = 0; i < WAVETABLE_SIZE; ++i)
-                waves[0][y][i] = i / WAVETABLE_SIZE;
-        for (int y = 0; y < 3; ++y)
-            for (int i = 0; i < WAVETABLE_SIZE; ++i)
-                waves[1][y][i] = sinf(2.0 * M_PI * i / (float)WAVETABLE_SIZE);
-        for (int y = 0; y < 3; ++y)
-            for (int i = 0; i < WAVETABLE_SIZE; ++i)
-                waves[2][y][i] = (WAVETABLE_SIZE - i) / WAVETABLE_SIZE;
     }
 
     void processAudio(AudioBuffer &buffer)
     {
         float tune = getParameterValue(PARAMETER_A);
-        float x = getParameterValue(PARAMETER_B) * 3;
-        float y = getParameterValue(PARAMETER_C) * 3;
+        float x = getParameterValue(PARAMETER_B) * XMAX;
+        float y = getParameterValue(PARAMETER_C) * YMAX;
         float gain = getParameterValue(PARAMETER_D);
         int xLow = floor(x);
         int xHigh = ceil(x);
