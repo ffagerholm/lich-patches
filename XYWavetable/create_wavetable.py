@@ -38,7 +38,7 @@ def main():
             for j in range(YMAX):
                 f.write("        { ")
                 for k, x in enumerate(waves[i][j]):
-                    f.write(f"{x}")
+                    f.write(f"{x:.8f}")
                     if k < WAVETABLE_SIZE - 1:
                         f.write(", ")
                     else:
